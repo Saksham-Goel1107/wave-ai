@@ -29,11 +29,6 @@ const navMenu = [
     icon: RiScanLine,
   },
   {
-    title: "AI Chat",
-    url: "/chat",
-    icon: RiChatAiLine,
-  },
-  {
     title: "Billing",
     url: "/billing",
     icon: RiBankCard2Line,

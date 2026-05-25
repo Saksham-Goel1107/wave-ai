@@ -165,4 +165,50 @@ export const noteRoute = new Hono()
       }
       throw new HTTPException(500, { message: "Internal server error" });
     }
+  })
+  .get("/export/:id", zValidator("param", noteIdSchema), getAuthUser, async (c) => {
+    try {
+      const user = c.get("user");
+      const { id } = c.req.valid("param");
+
+      const note = await prisma.note.findFirst({
+        where: { id, userId: user.id },
+      });
+      if (!note) throw new HTTPException(404, { message: "Note not found" });
+
+      const format = c.req.query("format") || "txt"; // txt, md, json
+      const title = note.title || "Untitled";
+      const content = note.content || "";
+
+      if (format === "json") {
+        c.header("Content-Disposition", `attachment; filename="${title.replace(/[^a-zA-Z0-9]/g, "_")}.json"`);
+        return c.json({
+          title,
+          content,
+          createdAt: note.createdAt,
+          updatedAt: note.updatedAt,
+        });
+      }
+
+      let fileContent = "";
+      let filename = "";
+
+      if (format === "md") {
+        fileContent = `# ${title}\n\n${content}`;
+        filename = `${title.replace(/[^a-zA-Z0-9]/g, "_")}.md`;
+        c.header("Content-Type", "text/markdown; charset=utf-8");
+      } else {
+        fileContent = `${title}\n\n${content}`;
+        filename = `${title.replace(/[^a-zA-Z0-9]/g, "_")}.txt`;
+        c.header("Content-Type", "text/plain; charset=utf-8");
+      }
+
+      c.header("Content-Disposition", `attachment; filename="${filename}"`);
+      return c.text(fileContent);
+    } catch (error) {
+      if (error instanceof HTTPException) {
+        throw error;
+      }
+      throw new HTTPException(500, { message: "Internal server error" });
+    }
   });

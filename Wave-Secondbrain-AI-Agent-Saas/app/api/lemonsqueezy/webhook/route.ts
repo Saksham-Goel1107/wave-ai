@@ -82,6 +82,8 @@ export async function POST(req: Request) {
           created_at?: string;
           user_email?: string;
           cancelled?: boolean;
+          // Present on invoice/payment events — the real subscription ID
+          subscription_id?: number | string;
         };
       };
     };
@@ -92,7 +94,18 @@ export async function POST(req: Request) {
     }
 
     const attributes = payload.data.attributes ?? {};
-    const lemonSubscriptionId = String(payload.data.id);
+    let lemonSubscriptionId = String(payload.data.id);
+
+    // For payment/invoice events the top-level data.id is the INVOICE id.
+    // The real subscription id is in attributes.subscription_id.
+    const isPaymentEvent =
+      event.startsWith("subscription_payment_") ||
+      event.startsWith("subscription_invoice_");
+
+    if (isPaymentEvent && attributes.subscription_id) {
+      lemonSubscriptionId = String(attributes.subscription_id);
+    }
+
     const lemonCustomerId = attributes.customer_id
       ? String(attributes.customer_id)
       : undefined;
@@ -100,16 +113,18 @@ export async function POST(req: Request) {
     let userId = payload.meta?.custom_data?.user_id;
 
     // 1. Try to find subscription by lemonSubscriptionId or lemonCustomerId first
-    if (!userId) {
-      const existingSub = await prisma.subscription.findFirst({
+    let existingSub: { referenceId: string; plan: string } | null = null;
+    if (!userId || isPaymentEvent) {
+      existingSub = await prisma.subscription.findFirst({
         where: {
           OR: [
             { lemonSubscriptionId },
             ...(lemonCustomerId ? [{ lemonCustomerId }] : []),
           ],
         },
+        select: { referenceId: true, plan: true },
       });
-      if (existingSub) {
+      if (existingSub && !userId) {
         userId = existingSub.referenceId;
       }
     }
@@ -129,13 +144,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "No user mapping found" }, { status: 200 });
     }
 
+    // For invoice/payment events, variant_id is not present in the payload.
+    // Fall back to the plan already stored for this subscription in the DB.
     const variantId = attributes.variant_id ? String(attributes.variant_id) : "";
     const status = attributes.status ?? "active";
 
     // Revert to free if the subscription is not active or trialling
-    const isActive = status === "active" || status === "on_trial";
-    const plan = isActive ? mapPlanFromVariant(variantId) : PLAN_ENUM.FREE;
-    const dbStatus = isActive ? status : "active";
+    const isActive = status === "active" || status === "on_trial" || status === "paid" || status === "trialing";
+
+    // Resolve plan: prefer variant mapping; fall back to existing DB plan for payment events
+    let plan: PlanEnumType;
+    if (variantId) {
+      plan = isActive ? mapPlanFromVariant(variantId) : PLAN_ENUM.FREE;
+    } else if (isActive && isPaymentEvent && existingSub?.plan) {
+      // Keep the plan that's already in the DB — don't downgrade on a payment success event
+      plan = existingSub.plan as PlanEnumType;
+    } else {
+      plan = isActive ? PLAN_ENUM.FREE : PLAN_ENUM.FREE;
+    }
+
+    const dbStatus = isActive ? (status === "paid" ? "active" : status) : status;
 
     await prisma.subscription.upsert({
       where: {

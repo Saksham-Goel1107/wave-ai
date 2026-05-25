@@ -1,16 +1,17 @@
 import React from "react";
 import type { UIMessage } from "ai";
 import { Action, Actions } from "../ai-elements/actions";
-import { ArrowBigDownIcon, CopyIcon } from "lucide-react";
+import { ArrowBigDownIcon, CopyIcon, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useCreateNote } from "@/features/use-note";
 
 interface Props {
   message: UIMessage;
   isLoading: boolean;
+  reload?: () => void;
 }
 
-const MessageAction = React.memo(({ isLoading, message }: Props) => {
+const MessageAction = React.memo(({ isLoading, message, reload }: Props) => {
   const { mutateAsync } = useCreateNote();
 
   if (isLoading || message.role === "user") return null;
@@ -63,6 +64,16 @@ const MessageAction = React.memo(({ isLoading, message }: Props) => {
         <ArrowBigDownIcon className="size-4" />
         <span>Save as note</span>
       </Action>
+      {reload && (
+        <Action
+          className="!h-auto !w-auto !bg-muted !rounded-full cursor-pointer"
+          title="Regenerate"
+          onClick={reload}
+        >
+          <RefreshCw className="size-4" />
+          <span>Regenerate</span>
+        </Action>
+      )}
     </Actions>
   );
 });

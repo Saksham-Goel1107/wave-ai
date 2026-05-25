@@ -26,6 +26,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useAuthToken } from "@/hooks/use-auth-token";
+import { Turnstile } from "@/components/ui/turnstile";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 
 const signInSchema = z.object({
   email: z.email("Invalid email").min(1, "Email required"),
@@ -40,6 +42,9 @@ const SignInForm = () => {
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isPasskeyLoading, setIsPasskeyLoading] = useState<boolean>(false);
+  const [captchaToken, setCaptchaToken] = useState<string>("");
+  const [turnstileKey, setTurnstileKey] = useState<number>(0);
+  const [showPassword, setShowPassword] = useState<boolean>(false);
 
   const form = useForm<SignInFormValues>({
     resolver: zodResolver(signInSchema),
@@ -50,11 +55,21 @@ const SignInForm = () => {
   });
 
   async function onSubmit(values: SignInFormValues) {
+    if (!captchaToken) {
+      toast.error("Please complete the security check first.");
+      return;
+    }
+
     await authClient.signIn.email(
       {
         email: values.email,
         password: values.password,
         callbackURL: "/home",
+        fetchOptions: {
+          headers: {
+            "x-captcha-response": captchaToken,
+          },
+        },
       },
       {
         onRequest: () => {
@@ -65,12 +80,21 @@ const SignInForm = () => {
           if (token) {
             setBearerToken(token);
           }
+          setCaptchaToken("");
+          setTurnstileKey((prev) => prev + 1);
           router.replace("/home");
           setIsLoading(false);
         },
         onError: (ctx) => {
           setIsLoading(false);
           toast.error(ctx.error.message);
+          setCaptchaToken("");
+          setTurnstileKey((prev) => prev + 1);
+        },
+        fetchOptions: {
+          headers: {
+            "x-captcha-response": captchaToken,
+          },
         },
       }
     );
@@ -141,11 +165,40 @@ const SignInForm = () => {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input placeholder="*****" type="password" {...field} />
+                      <div className="relative">
+                        <Input
+                          placeholder="*****"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          className="pr-11"
+                          {...field}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                        >
+                          {showPassword ? (
+                            <EyeOffIcon className="h-4 w-4" />
+                          ) : (
+                            <EyeIcon className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+
+              <Turnstile
+                key={turnstileKey}
+                onVerify={(token) => setCaptchaToken(token)}
+                onExpire={() => setCaptchaToken("")}
+                onError={() => setCaptchaToken("")}
               />
 
               <Button

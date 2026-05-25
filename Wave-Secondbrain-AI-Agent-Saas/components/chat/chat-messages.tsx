@@ -14,6 +14,9 @@ interface Props {
   error?: Error;
   status: ChatStatus;
   isLoading: boolean;
+  agentNickname?: string;
+  agentGreeting?: string;
+  reload?: () => void;
 }
 
 const ChatMessages: FC<Props> = ({
@@ -21,6 +24,9 @@ const ChatMessages: FC<Props> = ({
   status,
   isLoading,
   error,
+  agentNickname,
+  agentGreeting,
+  reload,
 }) => {
   const { scrollRef, contentRef, scrollToBottom } = useStickToBottom();
 
@@ -36,13 +42,16 @@ const ChatMessages: FC<Props> = ({
         <ConversationContent className="w-full h-auto !pb-30 pt-15 flex flex-col gap-5  lg:px-0 md:max-w-3xl mx-auto">
           {isLoading && <LoadingMessages />}
 
-          {!isLoading && messages.length === 0 && <Greeting />}
+          {!isLoading && messages.length === 0 && (
+            <Greeting greeting={agentGreeting} nickname={agentNickname} />
+          )}
 
           {/* {Preview Message} */}
           {messages?.map((message, index) => (
             <PreviewMessage
               key={message.id}
               message={message}
+              reload={reload}
               isLoading={
                 status === "streaming" && messages.length - 1 === index
               }
@@ -93,14 +102,16 @@ function LoadingMessages() {
   );
 }
 
-function Greeting() {
+function Greeting({ greeting, nickname }: { greeting?: string; nickname?: string }) {
+  const name = nickname || "Wave Agent";
+  const message = greeting || "How can I help you today?";
   return (
     <div className="w-full h-full md:mt-3 px-2 flex flex-col">
-      <div className="text-2xl font-semibold opacity-0 fade-in-up [animation-delay:200ms]">
-        Hello there!
+      <div className="text-2xl font-semibold opacity-0 fade-in-up [animation-delay:200ms] text-primary">
+        Hello there, I am {name}!
       </div>
-      <div className="text-2xl  text-zinc-500 opacity-0 fade-in-up [animation-delay:400ms]">
-        How can I help you today?
+      <div className="text-xl text-zinc-500 dark:text-zinc-400 opacity-0 fade-in-up [animation-delay:400ms] mt-2 whitespace-pre-line leading-relaxed">
+        {message}
       </div>
     </div>
   );

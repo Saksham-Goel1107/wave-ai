@@ -102,3 +102,35 @@ export const useUpdateNote = () => {
     },
   });
 };
+
+// Delete Note
+export const useDeleteNote = () => {
+  const queryClient = useQueryClient();
+  const { setNoteId, noteId } = useNoteId();
+
+  return useMutation<
+    { success: boolean; message?: string },
+    Error,
+    string
+  >({
+    mutationFn: async (id) => {
+      const response = await api.note.delete[":id"]["$delete"]({
+        param: { id },
+      });
+      return await response.json();
+    },
+    onSuccess: (data, id) => {
+      toast.success("Note deleted!");
+      if (noteId === id) {
+        setNoteId("");
+      }
+      queryClient.invalidateQueries({
+        queryKey: ["notes"],
+        refetchType: "all",
+      });
+    },
+    onError: (error) => {
+      toast.error(error?.message ?? "Failed to delete note");
+    },
+  });
+};

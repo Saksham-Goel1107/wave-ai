@@ -66,7 +66,7 @@ export async function checkGenerationLimit(userId: string) {
     where: {
       referenceId: userId,
       status: {
-        in: ["active", "on_trial", "paid"],
+        in: ["active", "on_trial", "paid", "trialing"],
       },
     },
   });

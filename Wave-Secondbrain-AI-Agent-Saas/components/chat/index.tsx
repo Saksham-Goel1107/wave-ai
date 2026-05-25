@@ -44,14 +44,32 @@ const ChatInterface = (props: Props) => {
       };
       return payload.data;
     },
-    staleTime: 10 * 60 * 1000,
+  });
+
+  const { data: agentConfig } = useQuery({
+    queryKey: ["agent-config"],
+    queryFn: async () => {
+      const response = await fetch("/api/agent/config");
+      if (!response.ok) {
+        throw new Error("Failed to fetch agent config");
+      }
+      const payload = (await response.json()) as {
+        success: boolean;
+        data: {
+          nickname: string;
+          greeting: string;
+        };
+      };
+      return payload.data;
+    },
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: subscription } = useCheckGenerations();
 
   console.log(chatId, "chatid");
 
-  const { messages, setMessages, sendMessage, status, stop, error } =
+  const { messages, setMessages, sendMessage, status, stop, error, reload } =
     useChat<UIMessage>({
       id: chatId,
       messages: initialMessages,
@@ -126,6 +144,9 @@ const ChatInterface = (props: Props) => {
         status={status}
         error={error}
         isLoading={initialLoading}
+        agentNickname={agentConfig?.nickname}
+        agentGreeting={agentConfig?.greeting}
+        reload={reload}
       />
 
       <div className="sticky bottom-1 inset-y-1 flex gap-2 px-4 pb-1 mt-2 w-full bg-background z-[1]">

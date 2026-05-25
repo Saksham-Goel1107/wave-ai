@@ -12,13 +12,15 @@ import {
 import { ToolTypeEnum } from "@/lib/ai/tools/constant";
 import ToolCall from "./tool-call";
 import MessageAction from "./message-action";
+import { FileIcon } from "lucide-react";
 
 interface Props {
   message: UIMessage;
   isLoading: boolean;
+  reload?: () => void;
 }
 
-const PreviewMessage = React.memo(({ message, isLoading }: Props) => {
+const PreviewMessage = React.memo(({ message, isLoading, reload }: Props) => {
   // const { theme } = useTheme();
   return (
     <Message
@@ -34,6 +36,46 @@ const PreviewMessage = React.memo(({ message, isLoading }: Props) => {
             : "!bg-muted !p-2.5 text-[14.5px] !text-foreground"
         )}
       >
+        {/* Render inline image attachments at the top of user messages */}
+        {message.role === "user" && message.parts.some((p: any) => p.type === "image") && (
+          <div className="flex flex-wrap gap-2 mb-2">
+            {message.parts
+              .filter((p: any) => p.type === "image")
+              .map((p: any, i: number) => {
+                const src = p.image?.startsWith("data:")
+                  ? p.image
+                  : `data:${p.mimeType || "image/jpeg"};base64,${p.image}`;
+                return (
+                  <div key={i} className="relative group">
+                    <img
+                      src={src}
+                      alt={`Attachment ${i + 1}`}
+                      className="max-h-48 max-w-xs rounded-xl object-cover border border-border/30 shadow-sm"
+                    />
+                    <div className="absolute inset-0 rounded-xl bg-black/0 group-hover:bg-black/10 transition-colors" />
+                  </div>
+                );
+              })}
+          </div>
+        )}
+
+        {/* Render file attachment pills */}
+        {message.role === "user" && message.parts.some((p: any) => p.type === "file") && (
+          <div className="flex flex-wrap gap-2 mb-2">
+            {message.parts
+              .filter((p: any) => p.type === "file")
+              .map((p: any, i: number) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-1.5 text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-medium"
+                >
+                  <FileIcon className="w-3 h-3" />
+                  <span className="truncate max-w-[150px]">{p.name || "File"}</span>
+                </div>
+              ))}
+          </div>
+        )}
+
         {message.parts.map((part, i) => {
           switch (part.type) {
             case "text": {
@@ -54,6 +96,14 @@ const PreviewMessage = React.memo(({ message, isLoading }: Props) => {
                 </Reasoning>
               );
             }
+
+            case "image":
+              // Already rendered above as preview — skip in parts loop
+              return null;
+
+            case "file":
+              // Already rendered above as preview — skip in parts loop
+              return null;
 
             case ToolTypeEnum.CreateNote: {
               const { toolCallId, state, output, input, errorText } = part;
@@ -143,6 +193,7 @@ const PreviewMessage = React.memo(({ message, isLoading }: Props) => {
           key={`action-${message.id}`}
           message={message}
           isLoading={isLoading}
+          reload={reload}
         />
       </MessageContent>
     </Message>

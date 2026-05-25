@@ -32,10 +32,12 @@ model User {
   notes         Note[]
   Chat          Chat[]
   subscriptions     Subscription[]
-  twoFactorEnabled      Boolean?  @default(false)
-  twoFactorSecret       String?
-  twoFactorBackupCodes  String?
+  twoFactorEnabled      Boolean   @default(false)
+  twoFactor             TwoFactor?
   passkeys              Passkey[]
+  agentConfig           AgentConfig?
+  memories              Memory[]
+  mcpServers            McpServer[]
 
 
   @@unique([email])
@@ -94,6 +96,7 @@ model Note {
 model Chat {
   id       String @id @default(uuid())
   title    String
+  isShared Boolean @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -164,9 +167,22 @@ model Passkey {
   deviceType   String
   backedUp     Boolean
   transports   String?
-  createdAt    DateTime?
+  createdAt    DateTime  @default(now())
+  aaguid      String?
 
   @@map("passkey")
+}
+
+model TwoFactor {
+  id          String   @id @default(uuid())
+  secret      String
+  backupCodes String
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified    Boolean  @default(true)
+
+  @@index([secret])
+  @@map("twoFactor")
 }
 
 model Verification {
@@ -178,6 +194,50 @@ model Verification {
   updatedAt  DateTime? @updatedAt
 
   @@map("verification")
+}
+
+model AgentConfig {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nickname      String   @default("Wave Agent")
+  customPrompt  String   @default("")
+  enabledSkills String   @default("notes,webSearch,model3D,widgets") // comma-separated values
+  temperature   Float    @default(0.7)
+  greeting      String   @default("Hello! I am your AI agent. How can I help you today?")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("agent_config")
+}
+
+model Memory {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("memories")
+}
+
+model McpServer {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  type      String   // "stdio" or "sse"
+  command   String?
+  args      String?  // serialized string array
+  url       String?
+  env       String?  // serialized JSON object
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("mcp_servers")
 }
 
 

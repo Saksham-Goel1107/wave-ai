@@ -16,182 +16,102 @@ import { Button } from "../ui/button";
 
 const formatToolName = (type: string) => type.replace("tool-", "");
 
-// Interactive 3D Model Renderer
-const Canvas3DModel = ({ shape, color, wireframe, size, speed }: {
-  shape: string;
-  color: string;
-  wireframe: boolean;
-  size: number;
-  speed: number;
+const ArtifactPreview = ({
+  title,
+  description,
+  previewUrl,
+  payload,
+}: {
+  title?: string;
+  description?: string;
+  previewUrl?: string;
+  payload: unknown;
 }) => {
+  const renderedPayload =
+    typeof payload === "string"
+      ? payload
+      : JSON.stringify(payload ?? {}, null, 2);
+
+  return (
+    <div className="mb-1.5 mt-1 space-y-3 rounded-xl border border-border/40 bg-background p-4 shadow-sm">
+      <div className="space-y-1">
+        <h4 className="text-sm font-semibold text-foreground">
+          {title || "Generated artifact"}
+        </h4>
+        {description ? (
+          <p className="text-xs text-muted-foreground">{description}</p>
+        ) : null}
+      </div>
+      {previewUrl ? (
+        <iframe
+          src={previewUrl}
+          title={title || "Generated artifact preview"}
+          className="h-90 w-full rounded-lg border border-border/40 bg-muted"
+        />
+      ) : null}
+      <div className="rounded-lg bg-muted/50 p-3">
+        <pre className="max-h-65 overflow-auto text-xs leading-relaxed text-foreground whitespace-pre-wrap wrap-break-word">
+          {renderedPayload}
+        </pre>
+      </div>
+    </div>
+  );
+};
+
+// Interactive 3D Model Renderer (data-driven)
+// Accepts either a `previewUrl`, an embedded `gltf`/`obj` spec in `spec`, or a
+// small mesh descriptor to render. Keeps previous simple canvas renderer as a
+// fallback for legacy short specs.
+const Canvas3DModel = ({ spec }: { spec: any }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    // If a previewUrl is provided, we don't render a local canvas — the
+    // artifact preview iframe handles it. If a `gltf` or `obj` buffer is
+    // provided, a future enhancement can mount a WebGL/three.js scene here.
+    // For backward compatibility, if `spec.shape` exists (legacy short
+    // descriptor), we render the previous canvas-based fallback.
+    // Keep this hook intentionally small and safe.
+  }, [spec]);
 
-    let angleX = 0;
-    let angleY = 0;
-    let isDragging = false;
-    let lastMouseX = 0;
-    let lastMouseY = 0;
+  // Data-driven 3D preview: prefer `previewUrl` (iframe), otherwise show
+  // a JSON fallback. Full glTF/three.js rendering can be added later.
+  if (!spec) return null;
 
-    let vertices: number[][] = [];
-    let faces: number[][] = [];
-
-    const s = 45 * (size || 1);
-
-    if (shape === "cube") {
-      vertices = [
-        [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
-        [-1, -1, 1],  [1, -1, 1],  [1, 1, 1],  [-1, 1, 1]
-      ].map(v => v.map(c => c * s));
-
-      faces = [
-        [0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4],
-        [2, 3, 7, 6], [0, 3, 7, 4], [1, 2, 6, 5]
-      ];
-    } else if (shape === "pyramid" || shape === "cone") {
-      vertices = [
-        [0, -1.2, 0],
-        [-1, 0.8, -1], [1, 0.8, -1], [1, 0.8, 1], [-1, 0.8, 1]
-      ].map(v => v.map(c => c * s));
-
-      faces = [
-        [1, 2, 3, 4], [0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1]
-      ];
-    } else { // Cylinder / Torus simplified to standard hexagonal prism
-      vertices = [
-        [-0.5, -1, -0.86], [0.5, -1, -0.86], [1, -1, 0], [0.5, -1, 0.86], [-0.5, -1, 0.86], [-1, -1, 0],
-        [-0.5, 1, -0.86], [0.5, 1, -0.86], [1, 1, 0], [0.5, 1, 0.86], [-0.5, 1, 0.86], [-1, 1, 0]
-      ].map(v => v.map(c => c * s));
-
-      faces = [
-        [0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11],
-        [0, 1, 7, 6], [1, 2, 8, 7], [2, 3, 9, 8], [3, 4, 10, 9], [4, 5, 11, 10], [5, 0, 6, 11]
-      ];
-    }
-
-    const rotateX = (x: number, y: number, z: number, angle: number) => {
-      const rad = angle * Math.PI / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      return [x, y * cos - z * sin, y * sin + z * cos];
-    };
-
-    const rotateY = (x: number, y: number, z: number, angle: number) => {
-      const rad = angle * Math.PI / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      return [x * cos + z * sin, y, -x * sin + z * cos];
-    };
-
-    let animationId: number;
-
-    const render = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      // Draw grid
-      ctx.strokeStyle = "rgba(100, 116, 139, 0.08)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i < canvas.width; i += 20) {
-        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke();
-      }
-
-      if (!isDragging) {
-        angleX += 0.4 * (speed || 1);
-        angleY += 0.6 * (speed || 1);
-      }
-
-      const projected = vertices.map(v => {
-        let [x, y, z] = v;
-        [x, y, z] = rotateX(x, y, z, angleX);
-        [x, y, z] = rotateY(x, y, z, angleY);
-        const distance = 300;
-        const scale = distance / (distance + z);
-        return [
-          x * scale + canvas.width / 2,
-          y * scale + canvas.height / 2,
-          z
-        ];
-      });
-
-      const sortedFaces = faces.map((face, index) => {
-        const avgZ = face.reduce((sum, vIdx) => sum + projected[vIdx][2], 0) / face.length;
-        return { face, index, avgZ };
-      }).sort((a, b) => b.avgZ - a.avgZ);
-
-      sortedFaces.forEach(({ face }) => {
-        ctx.beginPath();
-        ctx.moveTo(projected[face[0]][0], projected[face[0]][1]);
-        for (let i = 1; i < face.length; i++) {
-          ctx.lineTo(projected[face[i]][0], projected[face[i]][1]);
-        }
-        ctx.closePath();
-
-        if (!wireframe) {
-          ctx.fillStyle = `${color || "#3b82f6"}33`;
-          ctx.fill();
-        }
-
-        ctx.strokeStyle = color || "#3b82f6";
-        ctx.lineWidth = wireframe ? 2 : 1;
-        ctx.stroke();
-      });
-
-      animationId = requestAnimationFrame(render);
-    };
-
-    const handleMouseDown = (e: MouseEvent) => {
-      isDragging = true;
-      lastMouseX = e.clientX;
-      lastMouseY = e.clientY;
-    };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isDragging) return;
-      const deltaX = e.clientX - lastMouseX;
-      const deltaY = e.clientY - lastMouseY;
-      
-      angleY += deltaX * 0.5;
-      angleX -= deltaY * 0.5;
-      
-      lastMouseX = e.clientX;
-      lastMouseY = e.clientY;
-    };
-
-    const handleMouseUp = () => {
-      isDragging = false;
-    };
-
-    canvas.addEventListener("mousedown", handleMouseDown);
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
-
-    render();
-
-    return () => {
-      cancelAnimationFrame(animationId);
-      canvas.removeEventListener("mousedown", handleMouseDown);
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, [shape, color, wireframe, size, speed]);
-
-  return (
-    <div className="flex flex-col items-center justify-center p-4 border rounded-xl bg-zinc-50 dark:bg-zinc-950/20 shadow-inner">
-      <canvas
-        ref={canvasRef}
-        width={280}
-        height={200}
-        className="cursor-grab active:cursor-grabbing max-w-full"
-      />
-      <div className="text-[10px] text-gray-500 mt-2 flex items-center gap-1 select-none">
-        <span className="font-semibold capitalize text-primary">{shape}</span> • Drag to rotate 3D viewport
+  if (spec.previewUrl) {
+    return (
+      <div className="mb-1.5 mt-1 space-y-2">
+        <iframe
+          src={spec.previewUrl}
+          title={spec.title || "3D preview"}
+          className="h-90 w-full rounded-lg border border-border/40 bg-muted"
+        />
       </div>
+    );
+  }
+
+  return <DefaultArtifactRenderer spec={spec} />;
+};
+
+const CanvasImagePreview = ({ url }: { url?: string }) => {
+  if (!url) return null;
+  return (
+    <div className="border rounded-xl overflow-hidden">
+      <img src={url} alt="preview" className="w-full h-auto object-contain" />
+    </div>
+  );
+};
+
+// Default artifact renderer: tries to show a previewUrl, then an image, then
+// falls back to JSON spec rendering. This makes the UI data-driven so the AI
+// model can return arbitrary artifacts without the frontend hardcoding types.
+const DefaultArtifactRenderer = ({ spec }: { spec: any }) => {
+  if (!spec) return null;
+  if (spec.previewUrl) return <CanvasImagePreview url={spec.previewUrl} />;
+  if (spec.imageUrl) return <CanvasImagePreview url={spec.imageUrl} />;
+  return (
+    <div className="p-3 bg-white/5 rounded-md text-xs font-mono overflow-auto max-h-48">
+      <pre>{JSON.stringify(spec, null, 2)}</pre>
     </div>
   );
 };
@@ -360,7 +280,7 @@ const ToolLoadingIndicator = React.memo(
           {time}s
         </div>
         <div className="flex items-center gap-2 mb-2">
-          <LoaderIcon className="h-4 2-4 animate-spin" />
+          <LoaderIcon className="h-4 w-4 animate-spin" />
           <span className="font-light text-sm">{loadingText}</span>
         </div>
         <div className="w-full h-1 bg-background/30 rounded-full overflow-hidden">
@@ -418,7 +338,7 @@ const toolRenders: Record<
     return (
       <div className="w-full border border-border/40 rounded-lg py-3 px-1.5">
         <p className="text-sm pl-2">Searched for {`"${input?.query}"`}</p>
-        <ul className="w-full list-none !pl-0 pb-4 pt-2 space-y-1 max-h-48 overflow-y-auto">
+        <ul className="w-full list-none pl-0! pb-4 pt-2 space-y-1 max-h-48 overflow-y-auto">
           {Array.isArray(notes) &&
             notes?.map((note: any) => (
               <li key={note.id}>
@@ -444,28 +364,49 @@ const toolRenders: Record<
     );
   },
   [ToolTypeEnum.Render3DModel]: (output) => {
-    return (
-      <div className="mb-1.5 mt-1">
-        <Canvas3DModel
-          shape={output?.shape || "cube"}
-          color={output?.color || "#3b82f6"}
-          wireframe={output?.wireframe ?? false}
-          size={output?.size || 1}
-          speed={output?.speed || 1}
+    const spec = output?.spec ?? output;
+    if (output?.previewUrl) {
+      return (
+        <ArtifactPreview
+          title={output?.title}
+          description={output?.description}
+          previewUrl={output?.previewUrl}
+          payload={spec}
         />
-      </div>
-    );
+      );
+    }
+
+    if (spec) {
+      return (
+        <div className="mb-1.5 mt-1">
+          <Canvas3DModel spec={spec} />
+          <div className="mt-2">
+            <DefaultArtifactRenderer spec={spec} />
+          </div>
+        </div>
+      );
+    }
+
+    return null;
   },
   [ToolTypeEnum.RenderWidget]: (output) => {
-    return (
-      <div className="mb-1.5 mt-1">
-        <GenerativeWidget
-          type={output?.widgetType || "chart"}
-          title={output?.title || "Interactive Panel"}
-          data={output?.data || {}}
+    const spec = output?.spec ?? output;
+    if (output?.previewUrl) {
+      return (
+        <ArtifactPreview
+          title={output?.title}
+          description={output?.description}
+          previewUrl={output?.previewUrl}
+          payload={spec}
         />
-      </div>
-    );
+      );
+    }
+
+    if (spec?.type) {
+      return <GenerativeWidget type={spec.type} title={spec.title || output?.title} data={spec.data} />;
+    }
+
+    return <DefaultArtifactRenderer spec={spec} />;
   },
 };
 

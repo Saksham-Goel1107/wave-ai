@@ -14,11 +14,14 @@ export const NoteCardPreview: FC<NoteCardProps> = memo(
     return (
       <div
         role="button"
-        className="flex flex-col gap-2 p-4 bg-muted rounded-md shadow-sm border border-border hover:shadow-md transition-all cursor-pointer"
+        className="group flex flex-col gap-2 rounded-xl border border-border/60 bg-background p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
         onClick={() => setNoteId(noteId)}
       >
-        <h4 className="font-semibold text-xl line-clamp-1">{title}</h4>
-        <p className="text-sm text-muted-foreground line-clamp-3">{content}</p>
+        <div className="flex items-center justify-between gap-3">
+          <h4 className="font-semibold text-base line-clamp-1">{title}</h4>
+          <span className="text-[10px] uppercase tracking-widest text-muted-foreground/60">Note</span>
+        </div>
+        <p className="text-sm text-muted-foreground line-clamp-3 leading-6">{content}</p>
       </div>
     );
   }
@@ -36,12 +39,11 @@ export const NoteItemPreview: FC<NoteItemProps> = memo(({ noteId, title }) => {
 
   return (
     <button
-      className="flex w-full item-center gap-2 py-1 text-sm
-    dark:text-white/80 text-left hover:bg-accent rounded-sm"
+      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground/90 transition-colors hover:bg-accent"
       onClick={() => setNoteId(noteId)}
     >
-      <RiFileTextLine className="w-5 h-5" />
-      <span>{title}</span>
+      <RiFileTextLine className="h-4 w-4 shrink-0 text-primary" />
+      <span className="truncate">{title}</span>
     </button>
   );
 });

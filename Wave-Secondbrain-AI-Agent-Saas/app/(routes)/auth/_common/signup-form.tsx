@@ -25,11 +25,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { Turnstile } from "@/components/ui/turnstile";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 
 const signUpSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 char"),
   email: z.email("Invalid email").min(1, "Email required"),
   password: z.string().min(6, "Password must be at least 6 chars"),
+  confirmPassword: z.string().min(6, "Please confirm your password"),
+}).refine((values) => values.password === values.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
 });
 
 type SignUpFormValues = z.infer<typeof signUpSchema>;
@@ -37,6 +43,10 @@ type SignUpFormValues = z.infer<typeof signUpSchema>;
 const SignUpForm = () => {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [captchaToken, setCaptchaToken] = useState<string>("");
+  const [turnstileKey, setTurnstileKey] = useState<number>(0);
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
 
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpSchema),
@@ -44,28 +54,48 @@ const SignUpForm = () => {
       name: "",
       email: "",
       password: "",
+      confirmPassword: "",
     },
   });
 
   async function onSubmit(values: SignUpFormValues) {
+    if (!captchaToken) {
+      toast.error("Please complete the security check first.");
+      return;
+    }
+
     await authClient.signUp.email(
       {
         name: values.name,
         email: values.email,
         password: values.password,
         callbackURL: "/home",
+        fetchOptions: {
+          headers: {
+            "x-captcha-response": captchaToken,
+          },
+        },
       },
       {
         onRequest: () => {
           setIsLoading(true);
         },
         onSuccess: () => {
+          setCaptchaToken("");
+          setTurnstileKey((prev) => prev + 1);
           router.replace("/home");
           setIsLoading(false);
         },
         onError: (ctx) => {
           setIsLoading(false);
           toast.error(ctx.error.message);
+          setCaptchaToken("");
+          setTurnstileKey((prev) => prev + 1);
+        },
+        fetchOptions: {
+          headers: {
+            "x-captcha-response": captchaToken,
+          },
         },
       }
     );
@@ -130,11 +160,76 @@ const SignUpForm = () => {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input placeholder="*****" type="password" {...field} />
+                      <div className="relative">
+                        <Input
+                          placeholder="*****"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          className="pr-11"
+                          {...field}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                        >
+                          {showPassword ? (
+                            <EyeOffIcon className="h-4 w-4" />
+                          ) : (
+                            <EyeIcon className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+
+              <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Confirm Password</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Input
+                          placeholder="*****"
+                          type={showConfirmPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          className="pr-11"
+                          {...field}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground"
+                          onClick={() => setShowConfirmPassword((prev) => !prev)}
+                          aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOffIcon className="h-4 w-4" />
+                          ) : (
+                            <EyeIcon className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <Turnstile
+                key={turnstileKey}
+                onVerify={(token) => setCaptchaToken(token)}
+                onExpire={() => setCaptchaToken("")}
+                onError={() => setCaptchaToken("")}
               />
 
               <Button

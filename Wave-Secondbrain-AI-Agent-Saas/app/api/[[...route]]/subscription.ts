@@ -85,25 +85,29 @@ export const subscriptionRoute = new Hono()
             ? getLemonSqueezyEnv().plusVariantId 
             : getLemonSqueezyEnv().premiumVariantId;
           
-          await updateLemonSqueezySubscription(
-            existingSubscription.lemonSubscriptionId,
-            variantId
-          );
+          try {
+            await updateLemonSqueezySubscription(
+              existingSubscription.lemonSubscriptionId,
+              variantId
+            );
 
-          // Update the database record directly for immediate UX feedback
-          await prisma.subscription.update({
-            where: {
-              referenceId: user.id,
-            },
-            data: {
-              plan: body.plan,
-            },
-          });
+            // Update the database record directly for immediate UX feedback
+            await prisma.subscription.update({
+              where: {
+                referenceId: user.id,
+              },
+              data: {
+                plan: body.plan,
+              },
+            });
 
-          return c.json({
-            success: true,
-            checkoutUrl: undefined,
-          });
+            return c.json({
+              success: true,
+              checkoutUrl: undefined,
+            });
+          } catch (err) {
+            console.error("Failed to update subscription in LemonSqueezy, falling back to checkout...", err);
+          }
         }
 
         // First time subscription, redirect to checkout
