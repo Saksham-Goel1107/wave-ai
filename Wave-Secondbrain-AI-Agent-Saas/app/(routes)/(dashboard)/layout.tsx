@@ -22,6 +22,10 @@ export default async function DashboardLayout({
     return redirect("/auth/sign-in");
   }
 
+  if (!session.user.emailVerified) {
+    return redirect("/verify-email");
+  }
+
   return (
     <Suspense
       fallback={

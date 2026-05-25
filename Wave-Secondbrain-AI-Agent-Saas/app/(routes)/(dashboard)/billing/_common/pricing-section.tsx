@@ -8,6 +8,7 @@ import {
 } from "@/features/use-subscription";
 import { PaidPlanEnumType } from "@/lib/constant";
 import PlanCard, { FeatureRow } from "./plan-card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const PricingSection = () => {
   const {
@@ -28,6 +29,45 @@ const PricingSection = () => {
       callbackUrl: `${window.location.origin}/billing`,
     });
   };
+
+  if (isPending || arePlansPending) {
+    return (
+      <div>
+        <div className="w-full pl-3 mt-16 mb-1">
+          <Skeleton className="h-6 w-32 rounded" />
+        </div>
+        <div className="rounded-lg border">
+          <div className="grid grid-cols-4 border-b">
+            <div className="p-6"></div>
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="flex flex-col p-6 border-l space-y-4">
+                <Skeleton className="h-6 w-24 rounded" />
+                <Skeleton className="h-8 w-20 rounded" />
+                <Skeleton className="h-4 w-full rounded" />
+                <Skeleton className="h-10 w-full rounded mt-4" />
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-4 bg-gray-50/80 dark:bg-secondary/40 min-h-56 pb-5">
+            <div className="p-6">
+              <Skeleton className="h-5 w-20 rounded" />
+            </div>
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="p-6 space-y-3">
+                {[1, 2, 3, 4, 5].map((j) => (
+                  <div key={j} className="flex items-center gap-2">
+                    <Skeleton className="h-4 w-4 rounded-full shrink-0" />
+                    <Skeleton className="h-4 w-full rounded" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="w-full pl-3 mt-16 mb-1">

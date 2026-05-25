@@ -8,6 +8,8 @@ import {
   GlobeIcon,
   Lightbulb,
   SearchIcon,
+  Box,
+  LayoutGrid,
 } from "lucide-react";
 
 export const getToolStatus = (
@@ -15,7 +17,7 @@ export const getToolStatus = (
   state: ToolUIPart["state"],
   output?: any
 ) => {
-  const notes = Array.isArray(output?.notes) ? output.motes : [];
+  const notes = Array.isArray(output?.notes) ? output.notes : [];
   const length = notes?.length;
 
   if (state === "input-streaming") {
@@ -31,7 +33,11 @@ export const getToolStatus = (
           ? { text: "Searching web..", icon: GlobeIcon }
           : toolName === "extractWebUrl"
             ? { text: "Extracting content..", icon: GlobeIcon }
-            : { text: "Working...", icon: Lightbulb };
+            : toolName === "render3DModel"
+              ? { text: "Rendering 3D model..", icon: Box }
+              : toolName === "renderWidget"
+                ? { text: "Generating widget..", icon: LayoutGrid }
+                : { text: "Working...", icon: Lightbulb };
   }
 
   if (state === "output-available") {
@@ -44,10 +50,14 @@ export const getToolStatus = (
             icon: SearchIcon,
           }
         : toolName === "webSearch"
-          ? { text: "Web saerch results", icon: GlobeIcon }
+          ? { text: "Web search results", icon: GlobeIcon }
           : toolName === "extractWebUrl"
             ? { text: "Extracted content", icon: GlobeIcon }
-            : { text: "Done", icon: Lightbulb };
+            : toolName === "render3DModel"
+              ? { text: "Interactive 3D model generated", icon: Box }
+              : toolName === "renderWidget"
+                ? { text: `${output?.title || "Interactive widget"}`, icon: LayoutGrid }
+                : { text: "Done", icon: Lightbulb };
   }
 
   if (state === "output-error") {

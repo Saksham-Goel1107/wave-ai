@@ -3,6 +3,8 @@ import {
   LucideGlobe,
   LucideIcon,
   LucideSearch,
+  Box,
+  LayoutGrid,
 } from "lucide-react";
 
 export const ToolNameEnum = {
@@ -10,6 +12,8 @@ export const ToolNameEnum = {
   SearchNote: "searchNote",
   WebSearch: "webSearch",
   ExtractWebUrl: "extractWebUrl",
+  Render3DModel: "render3DModel",
+  RenderWidget: "renderWidget",
 } as const;
 
 export type ToolNameType = (typeof ToolNameEnum)[keyof typeof ToolNameEnum];
@@ -19,6 +23,8 @@ export const ToolTypeEnum = {
   SearchNote: "tool-searchNote",
   WebSearch: "tool-webSearch",
   ExtractWebUrl: "tool-extractWebUrl",
+  Render3DModel: "tool-render3DModel",
+  RenderWidget: "tool-renderWidget",
 } as const;
 
 export type ToolType = (typeof ToolTypeEnum)[keyof typeof ToolTypeEnum];
@@ -52,5 +58,19 @@ export const AVAILABLE_TOOLS: AvailableToolType[] = [
     name: "Web Search",
     description: "Search the web for current information",
     icon: LucideGlobe,
+  },
+  {
+    toolName: ToolNameEnum.Render3DModel,
+    type: ToolTypeEnum.Render3DModel,
+    name: "Render 3D Model",
+    description: "Generate and render interactive 3D model structures",
+    icon: Box,
+  },
+  {
+    toolName: ToolNameEnum.RenderWidget,
+    type: ToolTypeEnum.RenderWidget,
+    name: "Generative UI Widget",
+    description: "Render interactive widgets on the screen",
+    icon: LayoutGrid,
   },
 ];

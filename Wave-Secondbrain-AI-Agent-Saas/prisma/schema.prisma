@@ -32,6 +32,10 @@ model User {
   notes         Note[]
   Chat          Chat[]
   subscriptions     Subscription[]
+  twoFactorEnabled      Boolean?  @default(false)
+  twoFactorSecret       String?
+  twoFactorBackupCodes  String?
+  passkeys              Passkey[]
 
 
   @@unique([email])
@@ -147,6 +151,33 @@ model Subscription {
   user                 User   @relation(fields: [referenceId], references: [id], onDelete: Cascade)
   @@unique([referenceId])
   @@map("subscriptions")
+}
+
+model Passkey {
+  id           String    @id
+  name         String?
+  publicKey    String
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialID String
+  counter      Int
+  deviceType   String
+  backedUp     Boolean
+  transports   String?
+  createdAt    DateTime?
+
+  @@map("passkey")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@map("verification")
 }
 
 

@@ -12,7 +12,11 @@ export default async function AuthLayout({
   });
 
   if (session) {
-    return redirect("/home");
+    if (session.user.emailVerified) {
+      return redirect("/home");
+    } else {
+      return redirect("/verify-email");
+    }
   }
   return <div>{children}</div>;
 }

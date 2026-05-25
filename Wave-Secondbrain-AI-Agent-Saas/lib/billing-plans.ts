@@ -18,10 +18,13 @@ export type PublicBillingPlan = Omit<BillingPlan, "priceId">;
 const getRequiredEnv = (key: string): string => {
   const value = process.env[key];
   if (!value || !value.trim()) {
-    throw new Error(`Missing required environment variable: ${key}`);
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(`Missing required environment variable: ${key}`);
+    }
+    return "placeholder_" + key.toLowerCase();
   }
 
-  return value;
+  return value.trim().replace(/^['"]|['"]$/g, "");
 };
 
 const billingPlans: BillingPlan[] = [
@@ -30,8 +33,8 @@ const billingPlans: BillingPlan[] = [
     name: PLAN_ENUM.FREE,
     price: 0,
     features: [
-      "20 AI generations per month",
-      "Basic support",
+      "10 AI generations per month",
+      "Basic assistant access",
       "Limited notes creation",
       "Access to core features",
       "Community access",
@@ -49,9 +52,9 @@ const billingPlans: BillingPlan[] = [
     features: [
       "300 AI generations per month",
       "Unlimited notes creation",
-      "Priority support",
+      "Priority assistant access",
       "Access to all features",
-      "AI Advanced search",
+      "AI Advanced search & web tools",
     ],
     limits: {
       generations: 300,
@@ -63,16 +66,15 @@ const billingPlans: BillingPlan[] = [
     price: 24,
     priceId: getRequiredEnv("LEMONSQUEEZY_PREMIUM_VARIANT_ID"),
     features: [
-      "Unlimited AI generations",
+      "1,000 AI generations per month",
       "Unlimited notes creation",
       "Priority support",
-      "Early access to new features",
-      "AI Advanced search",
-      "Advanced admin & analytics",
-      "Custom integrations & API access",
+      "Access to all features",
+      "AI Advanced search & web tools",
+      "Dedicated model routing",
     ],
     limits: {
-      generations: Number.POSITIVE_INFINITY,
+      generations: 1000,
     },
   },
 ];

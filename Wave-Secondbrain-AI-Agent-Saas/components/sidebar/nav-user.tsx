@@ -35,7 +35,14 @@ const NavUser = ({ user, isLoading, isSigningOut, onSignOut }: Props) => {
       <SidebarMenuItem>
         <DropdownMenu>
           {isLoading ? (
-            <RiLoader5Fill className="w-5 h-5 animate-spin" />
+            <div className="flex items-center gap-2 p-2 w-full rounded-lg border border-border/10 animate-pulse">
+              <div className="h-8 w-8 rounded-lg bg-neutral-200/60 dark:bg-neutral-800/60 shrink-0" />
+              <div className="flex-1 space-y-1.5 min-w-0">
+                <div className="h-3 bg-neutral-200/60 dark:bg-neutral-800/60 rounded w-16" />
+                <div className="h-2.5 bg-neutral-200/60 dark:bg-neutral-800/60 rounded w-28" />
+              </div>
+              <div className="h-4 w-4 bg-neutral-200/60 dark:bg-neutral-800/60 rounded shrink-0" />
+            </div>
           ) : (
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton

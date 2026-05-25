@@ -22,8 +22,11 @@ export const useUpgradeSubscription = () => {
       return await response.json();
     },
     onSuccess: (data) => {
-      if (data.checkoutUrl) {
+      if (data && "checkoutUrl" in data && data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
+      } else {
+        toast.success("Plan updated successfully!");
+        window.location.reload();
       }
     },
     onError: (error) => {

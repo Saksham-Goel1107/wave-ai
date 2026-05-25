@@ -4,6 +4,8 @@ import { getPublicBillingPlans } from "@/lib/billing-plans";
 import {
   createLemonSqueezyCheckout,
   getLemonSqueezyCustomerPortalUrl,
+  updateLemonSqueezySubscription,
+  getLemonSqueezyEnv,
 } from "@/lib/lemonsqueezy";
 import { PLAN_ENUM } from "@/lib/constant";
 import { getAuthUser } from "@/lib/hono/hono-middlware";
@@ -62,10 +64,14 @@ export const subscriptionRoute = new Hono()
         const existingSubscription = await prisma.subscription.findFirst({
           where: {
             referenceId: user.id,
-            status: "active",
           },
         });
-        if (existingSubscription?.plan === body.plan) {
+
+        const isActivePaid = existingSubscription && 
+          existingSubscription.lemonSubscriptionId && 
+          (existingSubscription.status === "active" || existingSubscription.status === "on_trial" || existingSubscription.status === "paid");
+
+        if (existingSubscription && existingSubscription.plan === body.plan && isActivePaid) {
           throw new HTTPException(400, {
             message: `You are already on the ${body.plan} plan`,
           });
@@ -73,6 +79,34 @@ export const subscriptionRoute = new Hono()
 
         const callbackUrl = getSafeCallbackUrl(body.callbackUrl);
 
+        if (isActivePaid && existingSubscription.lemonSubscriptionId) {
+          // Upgrade or downgrade subscription using the Lemon Squeezy API
+          const variantId = body.plan === PLAN_ENUM.PLUS 
+            ? getLemonSqueezyEnv().plusVariantId 
+            : getLemonSqueezyEnv().premiumVariantId;
+          
+          await updateLemonSqueezySubscription(
+            existingSubscription.lemonSubscriptionId,
+            variantId
+          );
+
+          // Update the database record directly for immediate UX feedback
+          await prisma.subscription.update({
+            where: {
+              referenceId: user.id,
+            },
+            data: {
+              plan: body.plan,
+            },
+          });
+
+          return c.json({
+            success: true,
+            checkoutUrl: undefined,
+          });
+        }
+
+        // First time subscription, redirect to checkout
         const checkoutUrl = await createLemonSqueezyCheckout({
           userId: user.id,
           userEmail: user.email,
@@ -92,7 +126,7 @@ export const subscriptionRoute = new Hono()
           throw error;
         }
         throw new HTTPException(500, {
-          message: "Failed to create checkout session, please try again..",
+          message: error?.message || "Failed to upgrade subscription, please try again.",
         });
       }
     }
@@ -120,7 +154,9 @@ export const subscriptionRoute = new Hono()
       const subscription = await prisma.subscription.findFirst({
         where: {
           referenceId: user.id,
-          status: "active",
+          status: {
+            in: ["active", "on_trial", "paid"],
+          },
         },
       });
 

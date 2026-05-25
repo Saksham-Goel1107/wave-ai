@@ -46,12 +46,17 @@ const NavNotes = () => {
         </SidebarGroupLabel>
         <SidebarGroupContent className="w-full h-auto min-h-32 max-h-[360px] overflow-y-auto">
           <SidebarMenu>
-            {notes?.length === 0 ? (
-              <div>No Notes</div>
-            ) : isPending ? (
-              <div className="flex items-center justify-center">
-                <RiLoader5Fill className="w-8 h-8 animate-spin text-primary" />
+            {isPending ? (
+              <div className="space-y-3 px-1 py-1">
+                {[...Array(4)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-3 animate-pulse">
+                    <div className="w-8 h-8 bg-neutral-200/60 dark:bg-neutral-800/60 rounded-lg shrink-0" />
+                    <div className="flex-1 h-3.5 bg-neutral-200/60 dark:bg-neutral-800/60 rounded w-2/3" />
+                  </div>
+                ))}
               </div>
+            ) : notes?.length === 0 ? (
+              <div className="text-sm text-muted-foreground text-center py-4">No Notes</div>
             ) : (
               notes?.map((note) => {
                 const isActive = note.id === noteId;

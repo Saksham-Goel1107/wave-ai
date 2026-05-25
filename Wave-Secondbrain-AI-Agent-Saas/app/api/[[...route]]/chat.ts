@@ -29,21 +29,54 @@ import { webSearch } from "@/lib/ai/tools/web-search";
 import { extractWebUrl } from "@/lib/ai/tools/extract-url";
 import { getSystemPrompt } from "@/lib/ai/prompt";
 
+const uiMessagePartSchema = z.object({
+  type: z.string(),
+  text: z.string().optional(),
+}).passthrough();
+
+const messageSchema = z.object({
+  id: z.string().optional(),
+  role: z.enum(["user", "assistant", "system", "data"]),
+  content: z.string().optional(),
+  text: z.string().optional(),
+  parts: z.array(uiMessagePartSchema).optional(),
+}).passthrough();
+
 const chatSchema = z.object({
   id: z.string().min(1),
-  message: z.custom<UIMessage>(),
+  message: messageSchema,
   selectedModelId: z.string(),
-  selectedToolName: z.string().nullable(),
+  selectedToolName: z.string().nullable().optional(),
 });
+
 const chatIdSchema = z.object({
   id: z.string().min(1),
 });
+
+const normalizeUIMessage = (message: any): UIMessage => {
+  const parts = message.parts ? [...message.parts] : [];
+  const textVal = message.content || message.text || "";
+  
+  if (parts.length === 0 && typeof textVal === "string" && textVal.length > 0) {
+    parts.push({
+      type: "text",
+      text: textVal,
+    });
+  }
+
+  return {
+    id: message.id || generateUUID(),
+    role: message.role || "user",
+    parts,
+    content: textVal,
+  } as UIMessage;
+};
 
 export const chatRoute = new Hono()
   .post("/", zValidator("json", chatSchema), getAuthUser, async (c) => {
     try {
       const user = c.get("user");
-      const { id, message, selectedModelId, selectedToolName } =
+      const { id, message: rawMessage, selectedModelId, selectedToolName } =
         c.req.valid("json");
 
       if (!isAllowedOpenRouterChatModel(selectedModelId)) {
@@ -51,6 +84,8 @@ export const chatRoute = new Hono()
           message: "Invalid model selection",
         });
       }
+
+      const message = normalizeUIMessage(rawMessage);
 
       const { isAllowed } = await checkGenerationLimit(user.id);
 
@@ -114,6 +149,36 @@ export const chatRoute = new Hono()
           searchNote: searchNote(user.id),
           webSearch: webSearch(),
           extractWebUrl: extractWebUrl(),
+          render3DModel: {
+            description: "Generate and render an interactive 3D model (shape: cube, pyramid, cone, cylinder) on the user's screen.",
+            parameters: z.object({
+              shape: z.enum(["cube", "pyramid", "cone", "cylinder"]),
+              color: z.string().describe("Hex color code, e.g. #3b82f6"),
+              wireframe: z.boolean().default(false),
+              size: z.number().default(1),
+              speed: z.number().default(1),
+            }),
+            execute: async (args: any) => {
+              return {
+                success: true,
+                ...args,
+              };
+            }
+          },
+          renderWidget: {
+            description: "Render an interactive Generative UI widget (e.g. an interactive chart, a color palette, a countdown timer, or a compound interest calculator) on the user's screen.",
+            parameters: z.object({
+              widgetType: z.enum(["chart", "palette", "timer", "calculator"]),
+              title: z.string(),
+              data: z.any().describe("Configuration data for the widget. For chart: { labels: string[], values: number[] }. For palette: { colors: string[] }. For timer: { durationSeconds: number }. For calculator: { principal: number, rate: number, years: number }."),
+            }),
+            execute: async (args: any) => {
+              return {
+                success: true,
+                ...args,
+              };
+            }
+          }
         },
         toolChoice: "auto",
         onError: (error) => {

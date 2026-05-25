@@ -92,8 +92,29 @@ export async function POST(req: Request) {
     }
 
     const attributes = payload.data.attributes ?? {};
+    const lemonSubscriptionId = String(payload.data.id);
+    const lemonCustomerId = attributes.customer_id
+      ? String(attributes.customer_id)
+      : undefined;
+
     let userId = payload.meta?.custom_data?.user_id;
 
+    // 1. Try to find subscription by lemonSubscriptionId or lemonCustomerId first
+    if (!userId) {
+      const existingSub = await prisma.subscription.findFirst({
+        where: {
+          OR: [
+            { lemonSubscriptionId },
+            ...(lemonCustomerId ? [{ lemonCustomerId }] : []),
+          ],
+        },
+      });
+      if (existingSub) {
+        userId = existingSub.referenceId;
+      }
+    }
+
+    // 2. Fall back to email lookup
     if (!userId && attributes.user_email) {
       const user = await prisma.user.findUnique({
         where: {
@@ -104,17 +125,17 @@ export async function POST(req: Request) {
     }
 
     if (!userId) {
+      console.warn(`No user mapping found for LemonSqueezy subscription: ${lemonSubscriptionId}`);
       return NextResponse.json({ message: "No user mapping found" }, { status: 200 });
     }
 
-    const lemonSubscriptionId = String(payload.data.id);
-    const lemonCustomerId = attributes.customer_id
-      ? String(attributes.customer_id)
-      : undefined;
-
     const variantId = attributes.variant_id ? String(attributes.variant_id) : "";
-    const plan = mapPlanFromVariant(variantId);
     const status = attributes.status ?? "active";
+
+    // Revert to free if the subscription is not active or trialling
+    const isActive = status === "active" || status === "on_trial";
+    const plan = isActive ? mapPlanFromVariant(variantId) : PLAN_ENUM.FREE;
+    const dbStatus = isActive ? status : "active";
 
     await prisma.subscription.upsert({
       where: {
@@ -122,9 +143,9 @@ export async function POST(req: Request) {
       },
       update: {
         plan,
-        status,
-        lemonCustomerId,
-        lemonSubscriptionId,
+        status: dbStatus,
+        lemonCustomerId: lemonCustomerId || undefined,
+        lemonSubscriptionId: isActive ? lemonSubscriptionId : null,
         periodStart: parseDate(attributes.created_at),
         periodEnd: parseDate(attributes.renews_at ?? attributes.ends_at),
         trialEnd: parseDate(attributes.trial_ends_at),
@@ -133,9 +154,9 @@ export async function POST(req: Request) {
       create: {
         referenceId: userId,
         plan,
-        status,
-        lemonCustomerId,
-        lemonSubscriptionId,
+        status: dbStatus,
+        lemonCustomerId: lemonCustomerId || undefined,
+        lemonSubscriptionId: isActive ? lemonSubscriptionId : null,
         periodStart: parseDate(attributes.created_at) ?? new Date(),
         periodEnd: parseDate(attributes.renews_at ?? attributes.ends_at),
         trialEnd: parseDate(attributes.trial_ends_at),

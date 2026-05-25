@@ -65,7 +65,9 @@ export async function checkGenerationLimit(userId: string) {
   const subscription = await prisma.subscription.findFirst({
     where: {
       referenceId: userId,
-      status: "active",
+      status: {
+        in: ["active", "on_trial", "paid"],
+      },
     },
   });
 

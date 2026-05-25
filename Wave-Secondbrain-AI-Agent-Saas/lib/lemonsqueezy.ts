@@ -162,3 +162,28 @@ export const getLemonSqueezyCustomerPortalUrl = async (
     null
   );
 };
+
+export const updateLemonSqueezySubscription = async (
+  subscriptionId: string,
+  variantId: string
+): Promise<unknown> => {
+  const env = getLemonSqueezyEnv();
+  const payload = {
+    data: {
+      type: "subscriptions",
+      id: subscriptionId,
+      attributes: {
+        variant_id: parseInt(variantId, 10),
+      },
+    },
+  };
+
+  return lemonFetch<unknown>(
+    `/subscriptions/${subscriptionId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+    env.apiKey
+  );
+};

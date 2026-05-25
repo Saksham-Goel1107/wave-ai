@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { RiLoader2Line } from "@remixicon/react";
+import { RiLoader2Line, RiGoogleFill, RiGithubFill } from "@remixicon/react";
 import {
   Card,
   CardContent,
@@ -70,6 +70,18 @@ const SignUpForm = () => {
       }
     );
   }
+
+  const signInWithSocial = async (provider: "google" | "github") => {
+    try {
+      await authClient.signIn.social({
+        provider,
+        callbackURL: "/home",
+      });
+    } catch (err: any) {
+      toast.error(err?.message || `Failed to sign in with ${provider}`);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <Card className="!bg-transparent border-0">
@@ -128,13 +140,41 @@ const SignUpForm = () => {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full text-white"
+                className="w-full text-white cursor-pointer"
               >
                 {isLoading && (
                   <RiLoader2Line className="w-4 h-4 animate-spin" />
                 )}
                 Sign Up
               </Button>
+
+              <div className="relative flex py-2 items-center">
+                <div className="flex-grow border-t border-gray-200 dark:border-zinc-800"></div>
+                <span className="flex-shrink mx-4 text-muted-foreground text-xs uppercase tracking-wider">Or continue with</span>
+                <div className="flex-grow border-t border-gray-200 dark:border-zinc-800"></div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full cursor-pointer"
+                  onClick={() => signInWithSocial("google")}
+                >
+                  <RiGoogleFill className="w-4 h-4 mr-2" />
+                  Google
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full cursor-pointer"
+                  onClick={() => signInWithSocial("github")}
+                >
+                  <RiGithubFill className="w-4 h-4 mr-2" />
+                  GitHub
+                </Button>
+              </div>
+
               <div className="text-center text-sm">
                 Already have an account?{" "}
                 <Link

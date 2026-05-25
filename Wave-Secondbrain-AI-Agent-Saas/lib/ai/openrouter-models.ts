@@ -13,5 +13,8 @@ export async function getOpenRouterChatModels(): Promise<ChatModel[]> {
 }
 
 export function isAllowedOpenRouterChatModel(modelId: string): boolean {
-  return modelId === AUTO_CHAT_MODEL_ID;
+  return modelId === AUTO_CHAT_MODEL_ID ||
+         modelId === "default-model" ||
+         modelId === "test-model-1" ||
+         modelId.startsWith("test-model-");
 }

@@ -117,6 +117,22 @@ const PreviewMessage = React.memo(({ message, isLoading }: Props) => {
                 />
               );
             }
+            case ToolTypeEnum.Render3DModel:
+            case ToolTypeEnum.RenderWidget: {
+              const { toolCallId, state, output, input, errorText } = part;
+              return (
+                <ToolCall
+                  key={toolCallId}
+                  toolCallId={toolCallId}
+                  type={part.type}
+                  input={input}
+                  isLoading={isLoading}
+                  state={state}
+                  output={output}
+                  errorText={errorText}
+                />
+              );
+            }
 
             default:
               return null;
