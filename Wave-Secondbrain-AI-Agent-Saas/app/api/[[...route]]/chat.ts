@@ -91,7 +91,7 @@ export const chatRoute = new Hono()
       }));
       const newUIMessages = [...mapUIMessages, message];
 
-      const modelMessages = convertToModelMessages(newUIMessages);
+      const modelMessages = await convertToModelMessages(newUIMessages);
 
       await prisma.message.create({
         data: {

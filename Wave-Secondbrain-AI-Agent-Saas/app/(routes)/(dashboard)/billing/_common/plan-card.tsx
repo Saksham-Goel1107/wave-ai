@@ -2,18 +2,18 @@ import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { type PublicBillingPlan } from "@/lib/billing-plans";
 import {
   PaidPlanEnumType,
   PLAN_ENUM,
   PlanEnumType,
-  PLANS,
   UPGRADEABLE_PLANS,
 } from "@/lib/constant";
 import { cn } from "@/lib/utils";
 import { Check, Loader } from "lucide-react";
 
 interface Props {
-  plan: (typeof PLANS)[number];
+  plan: PublicBillingPlan;
   subscription?: {
     isAllowed: boolean;
     hasPaidSubscription: boolean;

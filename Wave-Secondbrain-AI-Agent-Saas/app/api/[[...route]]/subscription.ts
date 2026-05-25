@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { checkGenerationLimit } from "@/app/actions/action";
+import { getPublicBillingPlans } from "@/lib/billing-plans";
 import {
   createLemonSqueezyCheckout,
   getLemonSqueezyCustomerPortalUrl,
@@ -43,6 +44,12 @@ const getSafeCallbackUrl = (callbackUrl: string): string => {
 };
 
 export const subscriptionRoute = new Hono()
+  .get("/plans", async (c) => {
+    return c.json({
+      success: true,
+      data: getPublicBillingPlans(),
+    });
+  })
   .post(
     "/upgrade",
     zValidator("json", upgradeSchema),
@@ -95,7 +102,7 @@ export const subscriptionRoute = new Hono()
       const user = c.get("user");
       const data = await checkGenerationLimit(user.id);
       return c.json({
-        succes: true,
+        success: true,
         data,
       });
     } catch (error) {

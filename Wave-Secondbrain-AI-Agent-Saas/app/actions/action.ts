@@ -1,7 +1,8 @@
 "use server";
-import { PLAN_ENUM, PLANS } from "@/lib/constant";
+import { PLAN_ENUM } from "@/lib/constant";
 import { AUTO_CHAT_MODEL_ID } from "@/lib/ai/models";
 import { createOpenRouterChatModel } from "@/lib/ai/providers";
+import { getBillingPlanByName } from "@/lib/billing-plans";
 import prisma from "@/lib/prisma";
 import { generateText, type UIMessage } from "ai";
 import { HTTPException } from "hono/http-exception";
@@ -72,11 +73,7 @@ export async function checkGenerationLimit(userId: string) {
     throw new HTTPException(404, { message: "No active subscription" });
   }
 
-  const plan = PLANS.find((p) => p.name === subscription.plan);
-  if (!plan)
-    throw new HTTPException(400, {
-      message: "No Subscription or invalid plan",
-    });
+  const plan = getBillingPlanByName(subscription.plan);
 
   const periodStart = subscription.periodStart ?? new Date(0);
   const periodEnd = subscription.periodEnd ?? new Date();
@@ -110,6 +107,8 @@ export async function checkGenerationLimit(userId: string) {
     generationsLimit:
       plan.limits.generations === Infinity ? null : plan.limits.generations,
     remainingGenerations:
-      plan.limits.generations === Infinity ? "Unlimited" : maxLimit,
+      plan.limits.generations === Number.POSITIVE_INFINITY
+        ? "Unlimited"
+        : maxLimit,
   };
 }

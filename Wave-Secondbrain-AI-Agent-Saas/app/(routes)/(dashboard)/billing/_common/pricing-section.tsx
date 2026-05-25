@@ -1,11 +1,12 @@
 "use client";
 import React from "react";
 import {
+  useBillingPlans,
   useCheckGenerations,
   useManageSubscription,
   useUpgradeSubscription,
 } from "@/features/use-subscription";
-import { PaidPlanEnumType, PLANS } from "@/lib/constant";
+import { PaidPlanEnumType } from "@/lib/constant";
 import PlanCard, { FeatureRow } from "./plan-card";
 
 const PricingSection = () => {
@@ -15,6 +16,7 @@ const PricingSection = () => {
     isError,
     error,
   } = useCheckGenerations();
+  const { data: plans, isPending: arePlansPending } = useBillingPlans();
   const { mutate, isPending: isUpgrading } = useUpgradeSubscription();
   const { mutate: manageSubscription, isPending: isManaging } =
     useManageSubscription();
@@ -35,12 +37,12 @@ const PricingSection = () => {
       <div className="rounded-lg border">
         <div className="grid grid-cols-4 border-b">
           <div className="lg:p-6"></div>
-          {PLANS.map((plan) => (
+          {(plans ?? []).map((plan) => (
             <PlanCard
               key={plan.id}
               plan={plan}
               subscription={subscription}
-              loading={isPending}
+              loading={isPending || arePlansPending}
               error={isError ? error?.message ?? "Failed to load" : null}
               isUpgrading={isUpgrading}
               isManaging={isManaging}
@@ -54,7 +56,7 @@ const PricingSection = () => {
           <div className="p-6">
             <h4 className="font-medium">Highlights</h4>
           </div>
-          {PLANS.map((plan) => {
+          {(plans ?? []).map((plan) => {
             return <FeatureRow key={plan.name} features={plan.features} />;
           })}
         </div>

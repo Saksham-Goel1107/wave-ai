@@ -24,7 +24,7 @@ const getRequiredEnv = (key: string): string => {
     throw new Error(`Missing required environment variable: ${key}`);
   }
 
-  return value;
+  return value.trim().replace(/^['"]|['"]$/g, "");
 };
 
 export const getLemonSqueezyEnv = (): LemonSqueezyEnv => ({
@@ -133,10 +133,7 @@ export const createLemonSqueezyCheckout = async (params: {
     throw new Error("LemonSqueezy checkout URL was not returned");
   }
 
-  const checkout = new URL(checkoutUrl);
-  checkout.searchParams.set("checkout[success_url]", params.successUrl);
-  checkout.searchParams.set("checkout[cancel_url]", params.cancelUrl);
-  return checkout.toString();
+  return checkoutUrl;
 };
 
 export const getLemonSqueezySubscription = async (subscriptionId: string) => {

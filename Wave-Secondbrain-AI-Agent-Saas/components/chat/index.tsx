@@ -159,7 +159,7 @@ function GenerationLimitAlert() {
         px-4 pt-1.5 pb-4 flex items-center justify-between text-xs w-full overflow-hidden"
       >
         <div className="break-words">
-          You’ve run out of free AI responses.{" "}
+          You’ve run out of AI responses.{" "}
           <Link
             href="/billing"
             className="text-primary font-semibold hover:underline"

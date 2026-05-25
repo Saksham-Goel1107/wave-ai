@@ -46,6 +46,30 @@ export const useCheckGenerations = () => {
   });
 };
 
+type BillingPlan = {
+  id: number;
+  name: "free" | "plus" | "premium";
+  price: number;
+  features: string[];
+  limits: {
+    generations: number;
+  };
+};
+
+export const useBillingPlans = () => {
+  return useQuery({
+    queryKey: ["billing-plans"],
+    queryFn: async () => {
+      const response = await api.subscription.plans.$get();
+      if (!response.ok) throw new Error("Failed to load billing plans");
+      const { data } = (await response.json()) as { data: BillingPlan[] };
+      return data;
+    },
+    refetchOnMount: true,
+    refetchOnReconnect: true,
+  });
+};
+
 export const useManageSubscription = () => {
   return useMutation<{ success: boolean; portalUrl?: string }, Error>({
     mutationFn: async () => {

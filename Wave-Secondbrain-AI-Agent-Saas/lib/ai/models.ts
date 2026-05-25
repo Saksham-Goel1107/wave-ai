@@ -4,6 +4,6 @@ export interface ChatModel {
   description: string;
 }
 
-export const AUTO_CHAT_MODEL_ID = "openrouter/auto";
+export const AUTO_CHAT_MODEL_ID = "openrouter/free";
 
 export const DEFAULT_MODEL_ID = AUTO_CHAT_MODEL_ID;
